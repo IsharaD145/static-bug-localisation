@@ -1,5 +1,7 @@
+from git_handler import clone_repo
 import json 
 import logging
+
 
 def main():
     #reading the input file which has the repo link, BIC and BFC
@@ -11,6 +13,8 @@ def main():
     bic = data["bic"]
     bfc = data["bfc"]
     logging.info("Input data loaded successfully")
+    repo_path = clone_repo(url)
+  
 
 logging.basicConfig(
     level=logging.INFO, 
