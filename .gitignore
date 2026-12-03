@@ -26,7 +26,10 @@ share/python-wheels/
 *.egg
 MANIFEST
 repo/
-outputs/
+outputs/*
+!outputs/.gitkeep
+logs/*
+!logs/.gitkeep
 
 # PyInstaller
 #   Usually these files are written by a python script from a template

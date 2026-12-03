@@ -2,6 +2,8 @@ from git_handler import clone_repo, get_git_diff,save_git_diff
 from diff_parser import parse_diff
 import json 
 import logging
+from datetime import datetime
+import os
 
 
 def main():
@@ -26,10 +28,18 @@ def main():
     for change in unidiff_parse_changes:
         print(change)
   
+#create logs folder
+if not os.path.exists("logs"):
+    os.mkdir("logs")
+
+time_format = str(datetime.now())
+log_file = "logs/" + time_format + ".log"
 
 logging.basicConfig(
+    filename=log_file,
+    filemode="w",
     level=logging.INFO, 
-    format="%(levelname)s: %(message)s"
+    format="%(asctime)s - %(levelname)s: %(message)s"
 )
 
 main()

@@ -1,6 +1,7 @@
 from unidiff import PatchSet
 import logging
 
+#using unidiff and parsing the diff 
 def parse_diff(diff):
     patch = PatchSet(diff.splitlines(keepends=True))
     changes = []
