@@ -1,4 +1,4 @@
-from unidiff import PatchSet
+from unidiff import PatchSet 
 import logging
 
 #using unidiff and parsing the diff 
@@ -9,6 +9,11 @@ def parse_diff(diff):
     for file in patch:
 
         if not file.path.endswith(".java"):
+            continue
+
+        folder_path = file.path.lower().split("/")
+        if "test" in folder_path or "tests" in folder_path:
+            logging.info("diff_parser skipping test file: %s", file.path)
             continue
 
         for section in file:
