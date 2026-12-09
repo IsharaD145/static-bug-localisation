@@ -53,3 +53,26 @@ def save_git_diff(diff, bic):
         file.write(diff)
 
     logging.info("Git diff saved successfully")
+
+#Get the source version at the BIC
+def get_bic_source(repo_path, bic):
+    subprocess.run(
+        ["git","switch","--detach",bic],
+        cwd=repo_path,
+        check=True
+        )
+    logging.info("source code recieved at BIC: %s",bic)
+    return  repo_path
+
+#Get parent version of the source
+def get_parent_source(repo_path, bic, file_path):
+    result = subprocess.run(
+        ["git", "show", bic + "^:"+ file_path],
+        cwd=repo_path,
+        capture_output=True,
+        text=True,
+        check=True
+    )
+
+    logging.info("Parent source retrieved : %s", file_path)
+    return result.stdout

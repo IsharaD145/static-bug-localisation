@@ -1,4 +1,4 @@
-from git_handler import clone_repo, get_git_diff,save_git_diff
+from git_handler import clone_repo, get_git_diff,save_git_diff,get_bic_source, get_parent_source
 from diff_parser import parse_diff
 import json 
 import logging
@@ -23,10 +23,15 @@ def main():
 
     save_git_diff(diff,bic)
 
-    unidiff_parse_changes = parse_diff(diff)
-
+    unidiff_parse_changes = parse_diff(diff) # holds the changed lines here extracted by unidiff
     for change in unidiff_parse_changes:
         print(change)
+
+    source_version_after_bic = get_bic_source(repo_path,bic)
+    file_path = unidiff_parse_changes[0]["file"]
+    parent_source = get_parent_source(repo_path,bic, file_path)
+    print("====================================")
+    print(parent_source)
   
 #create logs folder
 if not os.path.exists("logs"):
