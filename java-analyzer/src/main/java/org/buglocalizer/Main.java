@@ -1,29 +1,55 @@
 package org.buglocalizer;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.github.javaparser.StaticJavaParser;
 import com.github.javaparser.ast.CompilationUnit;
 import com.github.javaparser.ast.body.MethodDeclaration;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 
 public class Main {
     public static void main(String[] args) throws IOException {
-        String filePathLoc = args[0];
-        int changedLine = Integer.parseInt(args[1]);
-
         // https://javadoc.io/static/com.github.javaparser/javaparser-core/3.28.2/com/github/javaparser/StaticJavaParser.html?utm_source=chatgpt.com
-        CompilationUnit ast = StaticJavaParser.parse(Path.of(filePathLoc));
+        ObjectMapper mapper = new ObjectMapper();
 
-        for (MethodDeclaration method : ast.findAll(MethodDeclaration.class)){
+        JsonNode input = mapper.readTree(System.in);
+        JsonNode files = input.get("files");
 
-            int startLine = method.getBegin().get().line;
-            int endLine = method.getEnd().get().line;
+        List<Map<String,Object>> result = new ArrayList<>();
 
-            if(changedLine >= startLine && changedLine <= endLine){
-                System.out.println("Changed line: " + changedLine);
-                System.out.println("Method: " + method.getNameAsString());
+        for (JsonNode file : files){
+            String sorceCode = file.get("source").asText();
+
+            CompilationUnit ast = StaticJavaParser.parse(sorceCode);
+            List<MethodDeclaration> methods = ast.findAll(MethodDeclaration.class);
+
+            for(JsonNode line: file.get("lines")){
+               int changedLine = line.intValue();
+
+               for (MethodDeclaration method : methods){
+                   int startLine = method.getBegin().get().line;
+                   int endLine = method.getEnd().get().line;
+
+                   if (changedLine >= startLine && changedLine <= endLine){
+                       Map<String, Object> mapping = new LinkedHashMap<>();
+                       mapping.put("file", file.get("file").asText());
+                       mapping.put("version", file.get("version").asText());
+                       mapping.put("line", changedLine);
+                       mapping.put("method", method.getSignature().asString());
+
+                       result.add(mapping);
+                       break;
+                   }
+               }
             }
         }
+        System.out.println(mapper.writeValueAsString(result));
     }
 }
