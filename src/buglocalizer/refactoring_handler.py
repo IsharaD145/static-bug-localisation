@@ -31,6 +31,5 @@ def get_refactorings(java_path, repo_path, bic):
 
         if not is_test:
             usable_refactors.append(refactor)
-        
     return usable_refactors
 

@@ -47,6 +47,7 @@ def main():
 
         changes_grouped[key]["lines"].append(change["line_number"])
 
+
     # changed files filteration
     source_code_files = []
     for group in changes_grouped.values():
@@ -77,9 +78,11 @@ def main():
                             )
     print(result.stderr)
     mappings = json.loads(result.stdout)
-
+    print(result.stdout)
+    
     #Refactoringminer run
     usable_refactors = get_refactorings(java_path, repo_path, bic)
+    print(usable_refactors)
 
     parent_methods = set()
     bic_methods = set()

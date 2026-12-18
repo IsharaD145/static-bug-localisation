@@ -5,7 +5,7 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="2df78234-98ba-4772-9d32-e875d74fbce3" name="Changes" comment="">
-      <change beforePath="$PROJECT_DIR$/../src/buglocalizer/main.py" beforeDir="false" afterPath="$PROJECT_DIR$/../src/buglocalizer/main.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../src/buglocalizer/refactoring_handler.py" beforeDir="false" afterPath="$PROJECT_DIR$/../src/buglocalizer/refactoring_handler.py" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -85,7 +85,7 @@
       <option name="number" value="Default" />
       <option name="presentableId" value="Default" />
       <updated>1796813978548</updated>
-      <workItem from="1796813980487" duration="28054000" />
+      <workItem from="1796813980487" duration="34746000" />
     </task>
     <servers />
   </component>

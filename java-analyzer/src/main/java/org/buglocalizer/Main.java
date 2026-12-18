@@ -5,14 +5,11 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.github.javaparser.StaticJavaParser;
 import com.github.javaparser.ast.CompilationUnit;
 import com.github.javaparser.ast.body.MethodDeclaration;
+import com.github.javaparser.ast.comments.Comment;
 
+import javax.crypto.spec.PSource;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 public class Main {
     public static void main(String[] args) throws IOException {
@@ -30,9 +27,24 @@ public class Main {
             CompilationUnit ast = StaticJavaParser.parse(sorceCode);
             List<MethodDeclaration> methods = ast.findAll(MethodDeclaration.class);
 
+//            Get all the lines of the file, then check the range of the comment and replace the comment with blank spaces
+            String[] cleanLines = sorceCode.split("\\R",-1);
+            for(Comment comment: ast.getAllComments()){
+                var range = comment.getRange().get();
+                System.err.println(range); //(line 3,col 1)-(line 3,col 65)
+                for(int line = range.begin.line; line<=range.end.line; line++){
+                    String text = cleanLines[line-1];
+                    int start = line == range.begin.line ? range.begin.column-1:0;
+                    int end = line == range.end.line ? range.end.column : text.length();
+                    cleanLines[line-1] = text.substring(0,start) + " ".repeat(end-start) + text.substring(end);
+                }
+            }
+
             for(JsonNode line: file.get("lines")){
                int changedLine = line.intValue();
-
+               if(cleanLines[changedLine-1].isBlank()){
+                   continue;
+               }
                for (MethodDeclaration method : methods){
                    int startLine = method.getBegin().get().line;
                    int endLine = method.getEnd().get().line;
