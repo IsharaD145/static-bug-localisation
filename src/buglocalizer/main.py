@@ -1,4 +1,5 @@
 from git_handler import clone_repo, get_git_diff,save_git_diff,get_source
+from refactoring_handler import get_refactorings
 from diff_parser import parse_diff
 from constants import ChangeType,SourceVersion
 import json 
@@ -26,13 +27,11 @@ def main():
     save_git_diff(diff,bic)
 
     unidiff_parse_changes = parse_diff(diff) # holds the changed lines here extracted by unidiff
-    # for change in unidiff_parse_changes:
-    #     print(change)
 
     changes_grouped = {}
     for change in unidiff_parse_changes:
         #change - {'file': 'src/main/java/com/example/checkout/discount/MemberDiscountPolicy.java', 'type': 'added', 'line_number': 11, 'code': 'if (subtotalCents > THRESHOLD_CENTS) {'}
-        if change["type"] == "removed":
+        if change["type"] == ChangeType.REMOVED:
             version = SourceVersion.PARENT
         else:
             version = SourceVersion.BIC
@@ -47,13 +46,18 @@ def main():
             }
 
         changes_grouped[key]["lines"].append(change["line_number"])
-    print("-------------changes grouped-------------------------")
-    print(changes_grouped)
 
     # changed files filteration
     source_code_files = []
     for group in changes_grouped.values():
-
+    #     group - (
+    #     'src/main/java/com/example/checkout/discount/MemberDiscountPolicy.java',
+    #     <SourceVersion.PARENT: 'parent'>
+    #      ): {
+    #     'file': 'src/main/java/com/example/checkout/discount/MemberDiscountPolicy.java',
+    #     'version': <SourceVersion.PARENT: 'parent'>,
+    #     'lines': [3, 6, 11]
+    # }
         if group["version"] == SourceVersion.PARENT:
             commit = bic + "^"
         else:
@@ -71,51 +75,22 @@ def main():
                             text=True,
                             check=True
                             )
-
-    print("----------***********-----------------")
-    print()
+    print(result.stderr)
     mappings = json.loads(result.stdout)
-    for mapping in mappings:
-        print(mapping)
 
     #Refactoringminer run
-    refactoring_data = subprocess.run(
-        ["java","-cp", java_path, "org.buglocalizer.RefactoringAnalyzer", repo_path, bic],
-        capture_output=True,
-        text=True,
-        check=True
-    )
-
-    # extracting the refactorings added by java
-    refactors = []
-    for line in refactoring_data.stdout.splitlines():
-        if line.startswith("REFACTORING_JSON"):
-            json_text = line.removeprefix("REFACTORING_JSON:")
-            refactors = json.loads(json_text)
-            break
-
-    # extracting only usable once 
-    usable_refactors = []
-    for refactor in refactors:
-        is_test = False
-
-        for path in refactor["files"]:
-            folder = path.lower().split("/")
-
-            if "test" is folder or "tests" in folder:
-                is_test = True
-                break
-
-        if not is_test:
-            usable_refactors.append(refactors)
-
-    print("refactoring output:", usable_refactors)
-    print()
+    usable_refactors = get_refactorings(java_path, repo_path, bic)
 
     parent_methods = set()
     bic_methods = set()
 
     for mapping in mappings:
+    #     mapping - {
+    #     "file": "src/main/java/com/example/checkout/discount/MemberDiscountPolicy.java",
+    #     "version": "parent",
+    #     "line": 11,
+    #     "method": "calculateDiscount(int)"
+    # }
         method = (mapping["file"],mapping["method"])
         if mapping["version"] == SourceVersion.PARENT:
             parent_methods.add(method)
@@ -124,11 +99,16 @@ def main():
             bic_methods.add(method)
 
     match_methods = parent_methods.intersection(bic_methods)
-    print("Matched methods:",match_methods)
+    parent_only_methods = parent_methods - bic_methods
+    bic_only_methods = bic_methods - parent_methods
+
+    print("Matched methods: ",match_methods)
+    print("Parent only: ", parent_only_methods)
+    print("BIC only: ", bic_only_methods)
 
 
 
-  
+#------------------------------------------------------------------
 #create logs folder
 if not os.path.exists("logs"):
     os.mkdir("logs")

@@ -5,13 +5,6 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="2df78234-98ba-4772-9d32-e875d74fbce3" name="Changes" comment="">
-      <change afterPath="$PROJECT_DIR$/../.idea/.gitignore" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/../.idea/inspectionProfiles/profiles_settings.xml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/../.idea/misc.xml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/../.idea/modules.xml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/../.idea/static-bug-localisation.iml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/../.idea/vcs.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/../src/buglocalizer/git_handler.py" beforeDir="false" afterPath="$PROJECT_DIR$/../src/buglocalizer/git_handler.py" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/../src/buglocalizer/main.py" beforeDir="false" afterPath="$PROJECT_DIR$/../src/buglocalizer/main.py" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
@@ -62,7 +55,7 @@
     "vue.rearranger.settings.migration": "true"
   }
 }]]></component>
-  <component name="RunManager" selected="Application.refactoringminer">
+  <component name="RunManager" selected="Application.JavaParser Test">
     <configuration name="JavaParser Test" type="Application" factoryName="Application">
       <option name="MAIN_CLASS_NAME" value="org.buglocalizer.Main" />
       <module name="java-analyzer" />
@@ -92,7 +85,7 @@
       <option name="number" value="Default" />
       <option name="presentableId" value="Default" />
       <updated>1796813978548</updated>
-      <workItem from="1796813980487" duration="23312000" />
+      <workItem from="1796813980487" duration="28054000" />
     </task>
     <servers />
   </component>
