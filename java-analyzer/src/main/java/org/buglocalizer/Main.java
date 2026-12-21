@@ -20,6 +20,7 @@ public class Main {
         JsonNode files = input.get("files");
 
         List<Map<String,Object>> result = new ArrayList<>();
+        List<Map<String, String>> cleanedFiles = new ArrayList<>();
 
         for (JsonNode file : files){
             String sorceCode = file.get("source").asText();
@@ -39,6 +40,12 @@ public class Main {
                     cleanLines[line-1] = text.substring(0,start) + " ".repeat(end-start) + text.substring(end);
                 }
             }
+            Map<String, String> cleanedFile = new LinkedHashMap<>();
+            cleanedFile.put("file", file.get("file").asText());
+            cleanedFile.put("version", file.get("version").asText());
+            cleanedFile.put("source",String.join("\n",cleanLines));
+
+            cleanedFiles.add(cleanedFile);
 
             for(JsonNode line: file.get("lines")){
                int changedLine = line.intValue();
@@ -62,6 +69,10 @@ public class Main {
                }
             }
         }
-        System.out.println(mapper.writeValueAsString(result));
+        Map<String, Object> output = new LinkedHashMap<>();
+
+        output.put("mappings", result);
+        output.put("cleaned_files", cleanedFiles);
+        System.out.println(mapper.writeValueAsString(output));
     }
 }

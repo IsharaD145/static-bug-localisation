@@ -1,4 +1,5 @@
 from unidiff import PatchSet 
+from constants import FileStatus
 import logging
 
 #using unidiff and parsing the diff 
@@ -7,7 +8,6 @@ def parse_diff(diff):
     changes = []
 
     for file in patch:
-
         if not file.path.endswith(".java"):
             continue
 
@@ -16,11 +16,19 @@ def parse_diff(diff):
             logging.info("diff_parser skipping test file: %s", file.path)
             continue
 
+        if file.is_added_file:
+            file_status = FileStatus.ADDED
+        elif file.is_removed_file:
+            file_status = FileStatus.DELETED
+        else:
+            file_status = FileStatus.MODIFIED
+
         for section in file:
             for line in section:
                 if line.is_added:
                     changes.append({
                         "file": file.path,
+                        "file_status":file_status,
                         "type": "added",
                         "line_number": line.target_line_no,
                         "code": line.value.strip()
@@ -29,6 +37,7 @@ def parse_diff(diff):
                 elif line.is_removed:
                     changes.append({
                         "file":file.path,
+                        "file_status":file_status,
                         "type":"removed",
                         "line_number":line.source_line_no,
                         "code":line.value.strip()

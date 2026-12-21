@@ -1,7 +1,7 @@
 from git_handler import clone_repo, get_git_diff,save_git_diff,get_source
 from refactoring_handler import get_refactorings
 from diff_parser import parse_diff
-from constants import ChangeType,SourceVersion
+from constants import ChangeType,SourceVersion,FileStatus
 import json 
 import logging
 from datetime import datetime
@@ -41,6 +41,7 @@ def main():
         if key not in changes_grouped:
             changes_grouped[key] = {
                 "file": change["file"],
+                "file_status": change["file_status"],
                 "version": version,
                 "lines":[]
             }
@@ -61,12 +62,30 @@ def main():
     # }
         if group["version"] == SourceVersion.PARENT:
             commit = bic + "^"
+            opposite_version = SourceVersion.BIC
+            opposite_commit = bic
         else:
             commit = bic
+            opposite_version = SourceVersion.PARENT
+            opposite_commit = bic + "^"
 
         group["source"] = get_source(repo_path, commit, group["file"])
-
         source_code_files.append(group)
+
+        opposite_key = (group["file"],opposite_version)
+        print("File status",group["file_status"])
+
+        if opposite_key not in changes_grouped:
+            if group["file_status"] in (FileStatus.ADDED, FileStatus.DELETED):
+                opposite_source = ""
+            else:
+                opposite_source = get_source(repo_path, opposite_commit, group["file"])
+            source_code_files.append({
+                "file": group["file"],
+                "version": opposite_version,
+                "lines":[],
+                "source":opposite_source
+            })
 
     java_path = os.pathsep.join(["java-analyzer/target/classes","java-analyzer/target/dependency/*"])
     # calling java parser to identify the methods
@@ -76,13 +95,12 @@ def main():
                             text=True,
                             check=True
                             )
-    print(result.stderr)
-    mappings = json.loads(result.stdout)
-    print(result.stdout)
+    java_results = json.loads(result.stdout) 
+    mappings = java_results["mappings"]
+    cleaned_files = java_results["cleaned_files"]
     
     #Refactoringminer run
     usable_refactors = get_refactorings(java_path, repo_path, bic)
-    print(usable_refactors)
 
     parent_methods = set()
     bic_methods = set()

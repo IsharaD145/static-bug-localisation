@@ -7,3 +7,8 @@ class ChangeType(StrEnum):
 class SourceVersion(StrEnum):
     PARENT = "parent"
     BIC = "bic"
+
+class FileStatus(StrEnum):
+    ADDED = "added"
+    DELETED = "deleted"
+    MODIFIED = "modified"
