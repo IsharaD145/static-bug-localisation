@@ -7,6 +7,7 @@ import logging
 from datetime import datetime
 import os
 import subprocess
+import difflib
 
 
 def main():
@@ -30,7 +31,7 @@ def main():
 
     changes_grouped = {}
     for change in unidiff_parse_changes:
-        #change - {'file': 'src/main/java/com/example/checkout/discount/MemberDiscountPolicy.java', 'type': 'added', 'line_number': 11, 'code': 'if (subtotalCents > THRESHOLD_CENTS) {'}
+        #change - {'file': 'src/main/java/com/example/checkout/discount/MemberDiscountPolicy.java', 'file_status': <FileStatus.MODIFIED: 'modified'>, 'type': 'added', 'line_number': 11, 'code': 'if (subtotalCents > THRESHOLD_CENTS) {'}
         if change["type"] == ChangeType.REMOVED:
             version = SourceVersion.PARENT
         else:
@@ -73,13 +74,13 @@ def main():
         source_code_files.append(group)
 
         opposite_key = (group["file"],opposite_version)
-        print("File status",group["file_status"])
 
         if opposite_key not in changes_grouped:
             if group["file_status"] in (FileStatus.ADDED, FileStatus.DELETED):
                 opposite_source = ""
             else:
                 opposite_source = get_source(repo_path, opposite_commit, group["file"])
+
             source_code_files.append({
                 "file": group["file"],
                 "version": opposite_version,
@@ -87,8 +88,8 @@ def main():
                 "source":opposite_source
             })
 
-    java_path = os.pathsep.join(["java-analyzer/target/classes","java-analyzer/target/dependency/*"])
     # calling java parser to identify the methods
+    java_path = os.pathsep.join(["java-analyzer/target/classes","java-analyzer/target/dependency/*"])
     result = subprocess.run(["java", "-cp", java_path, "org.buglocalizer.Main"],
                             input = json.dumps({"files":source_code_files}),
                             capture_output=True,
@@ -97,7 +98,33 @@ def main():
                             )
     java_results = json.loads(result.stdout) 
     mappings = java_results["mappings"]
-    cleaned_files = java_results["cleaned_files"]
+    cleaned_files = java_results["cleaned_files"] #cleaned files as an array
+
+    file_versions = {}
+
+    for item in cleaned_files:
+        file_path = item["file"]
+        version = item["version"]
+
+        if file_path not in file_versions:
+            file_versions[file_path] = {}
+
+        file_versions[file_path][version] = item["source"]
+#         {
+#     "MemberDiscountPolicy.java": {
+#         "parent": "Original source without comments",
+#         "bic": "Updated source without comments"
+#     }
+# }
+
+    for file_path, versions in file_versions.items():
+        diff_lines = difflib.unified_diff(
+            versions["parent"].splitlines(keepends=True),
+            versions["bic"].splitlines(keepends=True),
+            fromfile="a/" + file_path,
+            tofile="b/" + file_path
+        )
+        print("".join(diff_lines))
     
     #Refactoringminer run
     usable_refactors = get_refactorings(java_path, repo_path, bic)
