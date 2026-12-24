@@ -2,6 +2,7 @@ from git_handler import clone_repo, get_git_diff,save_git_diff,get_source
 from refactoring_handler import get_refactorings
 from diff_parser import parse_diff
 from constants import ChangeType,SourceVersion,FileStatus
+from pprint import pformat
 import json 
 import logging
 from datetime import datetime
@@ -9,6 +10,17 @@ import os
 import subprocess
 import difflib
 
+
+def log_stage(title,data):
+    if isinstance(data,str):
+        content = data
+    else:
+        content = pformat(data, sort_dicts=False)
+
+    logging.info("\n%s\n%s\n%s",
+                 "="*60,
+                 title,
+                 content)
 
 def main():
     #reading the input file which has the repo link, BIC and BFC
@@ -24,10 +36,12 @@ def main():
 
     diff = get_git_diff(repo_path,bic)
     logging.info("extracted git diff")
+    log_stage("01 - ORIGINAL GIT DIFF", diff) #logging
 
     save_git_diff(diff,bic)
 
     unidiff_parse_changes = parse_diff(diff) # holds the changed lines here extracted by unidiff
+    log_stage("02 - UNIDIFF PARSED CHANGES", unidiff_parse_changes)   #logging
 
     changes_grouped = {}
     for change in unidiff_parse_changes:
@@ -48,7 +62,7 @@ def main():
             }
 
         changes_grouped[key]["lines"].append(change["line_number"])
-
+    log_stage("03 - GROUPED CHANGES", changes_grouped) #logging
 
     # changed files filteration
     source_code_files = []
@@ -87,6 +101,7 @@ def main():
                 "lines":[],
                 "source":opposite_source
             })
+    log_stage("04 - RETRIEVED ORIGINAL SOURCE FILES", source_code_files) #logging
 
     # calling java parser to identify the methods
     java_path = os.pathsep.join(["java-analyzer/target/classes","java-analyzer/target/dependency/*"])
@@ -98,7 +113,10 @@ def main():
                             )
     java_results = json.loads(result.stdout) 
     mappings = java_results["mappings"]
-    cleaned_files = java_results["cleaned_files"] #cleaned files as an array
+    cleaned_files = java_results["cleaned_files"] #cleaned files without comments as an array
+
+    log_stage("05 - JAVAPARSER METHOD MAPPINGS", mappings) #logging
+    log_stage("06 - COMMENT-MASKED SOURCE FILES", cleaned_files)  #logging
 
     file_versions = {}
 
@@ -116,7 +134,9 @@ def main():
 #         "bic": "Updated source without comments"
 #     }
 # }
+    log_stage("07 - GROUPED PARENT AND BIC SOURCES", file_versions) #logging
 
+    clean_diff = ""
     for file_path, versions in file_versions.items():
         diff_lines = difflib.unified_diff(
             versions["parent"].splitlines(keepends=True),
@@ -124,7 +144,25 @@ def main():
             fromfile="a/" + file_path,
             tofile="b/" + file_path
         )
-        print("".join(diff_lines))
+        file_diff = "".join(diff_lines)
+        clean_diff += file_diff
+
+        log_stage("08 - GENERATED DIFF: " + file_path, file_diff) #logging
+
+    meaningful_changes = parse_diff(clean_diff)
+    log_stage("09 - MEANINGFUL CODE CHANGES", meaningful_changes)
+
+    meaningful_lines = set()
+    for change in meaningful_changes:
+        if change["code"].strip():
+            meaningful_lines.add(
+                (change["file"], change["type"], change["line_number"])
+                )
+
+
+
+
+
     
     #Refactoringminer run
     usable_refactors = get_refactorings(java_path, repo_path, bic)

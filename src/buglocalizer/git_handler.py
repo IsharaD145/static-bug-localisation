@@ -33,6 +33,7 @@ def get_git_diff(repo_path, bic):
                             text=True,                       #convert the output into string
                             check=True)                      #raise error if command fails
     logging.info("Git diff retrieved successfully")
+    print(result.stderr)
     return result.stdout
 
 #saving the diff extracted on file

@@ -37,7 +37,7 @@ public class Main {
                     String text = cleanLines[line-1];
                     int start = line == range.begin.line ? range.begin.column-1:0;
                     int end = line == range.end.line ? range.end.column : text.length();
-                    cleanLines[line-1] = text.substring(0,start) + " ".repeat(end-start) + text.substring(end);
+                    cleanLines[line-1] = text.substring(0,start) + " ".repeat(end-start) + text.substring(end).stripTrailing();
                 }
             }
             Map<String, String> cleanedFile = new LinkedHashMap<>();
