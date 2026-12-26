@@ -47,4 +47,26 @@ def parse_diff(diff):
 
     return changes
 
-
+# [
+#     {
+#         "file": "src/main/java/DiscountService.java",
+#         "file_status": FileStatus.MODIFIED,
+#         "type": "removed",
+#         "line_number": 10,
+#         "code": "int discount = 10;"
+#     },
+#     {
+#         "file": "src/main/java/DiscountService.java",
+#         "file_status": FileStatus.MODIFIED,
+#         "type": "added",
+#         "line_number": 10,
+#         "code": "int discount = 20;"
+#     },
+#     {
+#         "file": "src/main/java/PriceCalculator.java",
+#         "file_status": FileStatus.MODIFIED,
+#         "type": "added",
+#         "line_number": 6,
+#         "code": "int tax = 20;"
+#     }
+# ]
