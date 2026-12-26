@@ -173,8 +173,34 @@ log_levels("09.1 - FILTERED DATA : MEANINGFUL CODE LOCATIONS", meaningful_locati
 
 #finding meaningful change locations
 grouped_meaningful_changes = {}
-grouped_meaningful_locations = {}
 for mapping in mappings:
     key = (mapping["file"], mapping["version"], mapping["line"])
 
-    # if key not in meaningful_locations:
+    #since we removed the comments, now checking only what is changed betweent the comment removed
+    if key not in meaningful_locations:
+        continue
+
+    group_key = (
+        mapping["file"],
+        mapping["version"],
+        mapping.get("class"),
+        mapping.get("method")
+    )
+
+    if group_key not in grouped_meaningful_changes:
+        group = {
+            "file": mapping["file"],
+            "version": mapping["version"],
+            "lines": []
+        }
+
+        if "class" in mapping:
+            group["class"] = mapping["class"]
+
+        if "method" in mapping:
+            group["method"] = mapping["method"]
+
+        grouped_meaningful_changes[group_key] = group
+            
+    grouped_meaningful_changes[group_key]["lines"].append(mapping["line"])
+log_levels("10 - GROUPED MEANINGFUL CHANGES", grouped_meaningful_changes)
