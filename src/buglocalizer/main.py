@@ -81,14 +81,6 @@ log_levels("03 - GROUPED CHANGES", changes_grouped) #logging
 # changed files filteration
 source_code_files = []
 for group_file in changes_grouped.values():
-    #     group - (
-    #     'src/main/java/com/example/checkout/discount/MemberDiscountPolicy.java',
-    #     <SourceVersion.PARENT: 'parent'>
-    #      ): {
-    #     'file': 'src/main/java/com/example/checkout/discount/MemberDiscountPolicy.java',
-    #     'version': <SourceVersion.PARENT: 'parent'>,
-    #     'lines': [3, 6, 11]
-    # }
     if group_file["version"] == SourceVersion.PARENT:
         commit = bic + "^"
         opposite_version = SourceVersion.BIC
@@ -128,11 +120,9 @@ result = subprocess.run(["java", "-cp", java_path, "org.buglocalizer.Main"],
                         )
 java_results = json.loads(result.stdout) 
 mappings = java_results["mappings"]
-class_mappings = java_results["class_mappings"]
 cleaned_files = java_results["cleaned_files"] #cleaned files without comments as an array
 
 log_levels("05 - JAVAPARSER METHOD MAPPINGS", mappings) #logging
-log_levels("06 - JAVAPARSER CLASS MAPPINGS", class_mappings)
 log_levels("06 - COMMENT-MASKED SOURCE FILES", cleaned_files)  #logging
 
 # Getting the parent and bic versions of each file 
@@ -178,51 +168,13 @@ for record in parse_diff(clean_diff):
             (record["file"], version, record["line_number"])
         )
 log_levels("09 - MEANINGFUL CODE CHANGES", meaningful_changes)
+log_levels("09.1 - FILTERED DATA : MEANINGFUL CODE LOCATIONS", meaningful_locations)
 
 
 #finding meaningful change locations
 grouped_meaningful_changes = {}
+grouped_meaningful_locations = {}
 for mapping in mappings:
     key = (mapping["file"], mapping["version"], mapping["line"])
 
-    if key in meaningful_locations:
-
-        method_key = (mapping["file"], mapping["version"], mapping["method"])
-
-        if method_key not in grouped_meaningful_changes:
-            grouped_meaningful_changes[method_key] = {
-                "file": mapping["file"],
-                "version": mapping["version"],
-                "method": mapping["method"],
-                "lines": []
-            }
-
-        grouped_meaningful_changes[method_key]["lines"].append(mapping["line"])
-
-log_levels("10 - GROUPED MEANINGFUL METHOD MAPPINGS", grouped_meaningful_changes)
-
-
-#----------------------------------------------------------------------------------------
-parent_methods = set()
-bic_methods = set()
-for mapping in mappings:
-    #     mapping - {
-    #     "file": "src/main/java/com/example/checkout/discount/MemberDiscountPolicy.java",
-    #     "version": "parent",
-    #     "line": 11,
-    #     "method": "calculateDiscount(int)"
-    # }
-    method = (mapping["file"],mapping["method"])
-    if mapping["version"] == SourceVersion.PARENT:
-        parent_methods.add(method)
-
-    elif mapping["version"] == SourceVersion.BIC:
-        bic_methods.add(method)
-
-match_methods = parent_methods.intersection(bic_methods)
-parent_only_methods = parent_methods - bic_methods
-bic_only_methods = bic_methods - parent_methods
-
-print("Matched methods: ",match_methods)
-print("Parent only: ", parent_only_methods)
-print("BIC only: ", bic_only_methods)
+    # if key not in meaningful_locations:

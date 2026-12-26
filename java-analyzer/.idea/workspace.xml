@@ -4,9 +4,7 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="2df78234-98ba-4772-9d32-e875d74fbce3" name="Changes" comment="">
-      <change beforePath="$PROJECT_DIR$/../src/buglocalizer/main.py" beforeDir="false" afterPath="$PROJECT_DIR$/../src/buglocalizer/main.py" afterDir="false" />
-    </list>
+    <list default="true" id="2df78234-98ba-4772-9d32-e875d74fbce3" name="Changes" comment="" />
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
     <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
@@ -86,7 +84,7 @@
       <option name="presentableId" value="Default" />
       <updated>1796813978548</updated>
       <workItem from="1796813980487" duration="37720000" />
-      <workItem from="1797848653984" duration="5035000" />
+      <workItem from="1797848653984" duration="7223000" />
     </task>
     <servers />
   </component>

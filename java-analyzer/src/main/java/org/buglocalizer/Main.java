@@ -21,7 +21,6 @@ public class Main {
         JsonNode files = input.get("files");
 
         List<Map<String,Object>> result = new ArrayList<>();
-        List<Map<String,Object>> classMappings = new ArrayList<>();
         List<Map<String, String>> cleanedFiles = new ArrayList<>();
 
         for (JsonNode file : files){
@@ -55,45 +54,43 @@ public class Main {
                if(cleanLines[changedLine-1].isBlank()){
                    continue;
                }
-               //identifying the methods
-               for (MethodDeclaration method : methods){
+
+                Map<String, Object> mapping = new LinkedHashMap<>();
+                mapping.put("file", file.get("file").asText());
+                mapping.put("version", file.get("version").asText());
+                mapping.put("line", changedLine);
+
+                //identifying the methods
+                for (MethodDeclaration method : methods){
                    int startLine = method.getBegin().get().line;
                    int endLine = method.getEnd().get().line;
 
                    if (changedLine >= startLine && changedLine <= endLine) {
-                       Map<String, Object> mapping = new LinkedHashMap<>();
-                       mapping.put("file", file.get("file").asText());
-                       mapping.put("version", file.get("version").asText());
-                       mapping.put("line", changedLine);
                        mapping.put("method", method.getSignature().asString());
-
-                       result.add(mapping);
                        break;
                    }
                }
-               //identifying the classes
-               for(ClassOrInterfaceDeclaration classNode: classes){
-                   int startLine = classNode.getBegin().get().line;
-                   int endLine = classNode.getEnd().get().line;
 
-                   if (changedLine >= startLine && changedLine <= endLine) {
-                       Map<String, Object> classMapping = new LinkedHashMap<>();
-                       classMapping.put("file", file.get("file").asText());
-                       classMapping.put("version", file.get("version").asText());
-                       classMapping.put("line", changedLine);
-                       classMapping.put("class", classNode.getNameAsString());
+                //identifying the class
+                for (ClassOrInterfaceDeclaration classNode : classes){
+                    int startLine = classNode.getBegin().get().line;
+                    int endLine = classNode.getEnd().get().line;
 
-                       classMappings.add(classMapping);
-                       break;
-                   }
-               }
+                    if (changedLine >= startLine && changedLine <= endLine) {
+                        mapping.put("class", classNode.getNameAsString());
+                        break;
+                    }
+                }
+
+                if (mapping.containsKey("method") || mapping.containsKey("class")) {
+                    result.add(mapping);
+                }
             }
         }
         Map<String, Object> output = new LinkedHashMap<>();
 
         output.put("mappings", result);
         output.put("cleaned_files", cleanedFiles);
-        output.put("class_mappings", classMappings);
         System.out.println(mapper.writeValueAsString(output));
     }
 }
