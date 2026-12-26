@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.github.javaparser.StaticJavaParser;
 import com.github.javaparser.ast.CompilationUnit;
+import com.github.javaparser.ast.body.ClassOrInterfaceDeclaration;
 import com.github.javaparser.ast.body.MethodDeclaration;
 import com.github.javaparser.ast.comments.Comment;
 
@@ -20,6 +21,7 @@ public class Main {
         JsonNode files = input.get("files");
 
         List<Map<String,Object>> result = new ArrayList<>();
+        List<Map<String,Object>> classMappings = new ArrayList<>();
         List<Map<String, String>> cleanedFiles = new ArrayList<>();
 
         for (JsonNode file : files){
@@ -27,6 +29,7 @@ public class Main {
 
             CompilationUnit ast = StaticJavaParser.parse(sorceCode);
             List<MethodDeclaration> methods = ast.findAll(MethodDeclaration.class);
+            List<ClassOrInterfaceDeclaration> classes = ast.findAll(ClassOrInterfaceDeclaration.class);
 
 //            Get all the lines of the file, then check the range of the comment and replace the comment with blank spaces
             String[] cleanLines = sorceCode.split("\\R",-1);
@@ -52,11 +55,12 @@ public class Main {
                if(cleanLines[changedLine-1].isBlank()){
                    continue;
                }
+               //identifying the methods
                for (MethodDeclaration method : methods){
                    int startLine = method.getBegin().get().line;
                    int endLine = method.getEnd().get().line;
 
-                   if (changedLine >= startLine && changedLine <= endLine){
+                   if (changedLine >= startLine && changedLine <= endLine) {
                        Map<String, Object> mapping = new LinkedHashMap<>();
                        mapping.put("file", file.get("file").asText());
                        mapping.put("version", file.get("version").asText());
@@ -67,12 +71,29 @@ public class Main {
                        break;
                    }
                }
+               //identifying the classes
+               for(ClassOrInterfaceDeclaration classNode: classes){
+                   int startLine = classNode.getBegin().get().line;
+                   int endLine = classNode.getEnd().get().line;
+
+                   if (changedLine >= startLine && changedLine <= endLine) {
+                       Map<String, Object> classMapping = new LinkedHashMap<>();
+                       classMapping.put("file", file.get("file").asText());
+                       classMapping.put("version", file.get("version").asText());
+                       classMapping.put("line", changedLine);
+                       classMapping.put("class", classNode.getNameAsString());
+
+                       classMappings.add(classMapping);
+                       break;
+                   }
+               }
             }
         }
         Map<String, Object> output = new LinkedHashMap<>();
 
         output.put("mappings", result);
         output.put("cleaned_files", cleanedFiles);
+        output.put("class_mappings", classMappings);
         System.out.println(mapper.writeValueAsString(output));
     }
 }

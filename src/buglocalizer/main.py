@@ -128,8 +128,11 @@ result = subprocess.run(["java", "-cp", java_path, "org.buglocalizer.Main"],
                         )
 java_results = json.loads(result.stdout) 
 mappings = java_results["mappings"]
+class_mappings = java_results["class_mappings"]
 cleaned_files = java_results["cleaned_files"] #cleaned files without comments as an array
+
 log_levels("05 - JAVAPARSER METHOD MAPPINGS", mappings) #logging
+log_levels("06 - JAVAPARSER CLASS MAPPINGS", class_mappings)
 log_levels("06 - COMMENT-MASKED SOURCE FILES", cleaned_files)  #logging
 
 # Getting the parent and bic versions of each file 
@@ -142,14 +145,9 @@ for item in cleaned_files:
         file_versions[file_path] = {}
 
     file_versions[file_path][version] = item["source"]
-#         {
-#     "MemberDiscountPolicy.java": {
-#         "parent": "Original source without comments",
-#         "bic": "Updated source without comments"
-#     }
-# }
 log_levels("07 - GROUPED PARENT AND BIC SOURCES", file_versions) #logging
 
+# Identifying the meaningful changes diff
 clean_diff = ""
 for file_path, versions in file_versions.items():
     diff_lines = difflib.unified_diff(
@@ -163,8 +161,45 @@ for file_path, versions in file_versions.items():
 
     log_levels("08 - GENERATED DIFF: " + file_path, file_diff) #logging
 
-meaningful_changes = parse_diff(clean_diff)
+# meaningful changed lines
+meaningful_changes = []
+meaningful_locations = set()
+for record in parse_diff(clean_diff):
+    if record["code"]:
+        if record["type"] == ChangeType.REMOVED:
+            version = SourceVersion.PARENT
+        else:
+            version = SourceVersion.BIC
+
+        record["version"] = version
+        meaningful_changes.append(record)
+
+        meaningful_locations.add(
+            (record["file"], version, record["line_number"])
+        )
 log_levels("09 - MEANINGFUL CODE CHANGES", meaningful_changes)
+
+
+#finding meaningful change locations
+grouped_meaningful_changes = {}
+for mapping in mappings:
+    key = (mapping["file"], mapping["version"], mapping["line"])
+
+    if key in meaningful_locations:
+
+        method_key = (mapping["file"], mapping["version"], mapping["method"])
+
+        if method_key not in grouped_meaningful_changes:
+            grouped_meaningful_changes[method_key] = {
+                "file": mapping["file"],
+                "version": mapping["version"],
+                "method": mapping["method"],
+                "lines": []
+            }
+
+        grouped_meaningful_changes[method_key]["lines"].append(mapping["line"])
+
+log_levels("10 - GROUPED MEANINGFUL METHOD MAPPINGS", grouped_meaningful_changes)
 
 
 #----------------------------------------------------------------------------------------
