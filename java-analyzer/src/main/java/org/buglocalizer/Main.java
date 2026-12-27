@@ -6,6 +6,7 @@ import com.github.javaparser.StaticJavaParser;
 import com.github.javaparser.ast.CompilationUnit;
 import com.github.javaparser.ast.body.ClassOrInterfaceDeclaration;
 import com.github.javaparser.ast.body.MethodDeclaration;
+import com.github.javaparser.ast.body.ConstructorDeclaration;
 import com.github.javaparser.ast.comments.Comment;
 
 import javax.crypto.spec.PSource;
@@ -29,6 +30,7 @@ public class Main {
             CompilationUnit ast = StaticJavaParser.parse(sorceCode);
             List<MethodDeclaration> methods = ast.findAll(MethodDeclaration.class);
             List<ClassOrInterfaceDeclaration> classes = ast.findAll(ClassOrInterfaceDeclaration.class);
+            List<ConstructorDeclaration> constructors = ast.findAll(ConstructorDeclaration.class);
 
 //            Get all the lines of the file, then check the range of the comment and replace the comment with blank spaces
             String[] cleanLines = sorceCode.split("\\R",-1);
@@ -78,6 +80,16 @@ public class Main {
 
                     if (changedLine >= startLine && changedLine <= endLine) {
                         mapping.put("class", classNode.getNameAsString());
+                        break;
+                    }
+                }
+
+                for (ConstructorDeclaration constructor : constructors) {
+                    int startLine = constructor.getBegin().get().line;
+                    int endLine = constructor.getEnd().get().line;
+
+                    if (changedLine >= startLine && changedLine <= endLine) {
+                        mapping.put("constructor", constructor.getSignature().asString());
                         break;
                     }
                 }

@@ -184,23 +184,11 @@ for mapping in mappings:
         mapping["file"],
         mapping["version"],
         mapping.get("class"),
-        mapping.get("method")
+        mapping.get("method"),
+        mapping.get("constructor")
     )
 
     if group_key not in grouped_meaningful_changes:
-        group = {
-            "file": mapping["file"],
-            "version": mapping["version"],
-            "lines": []
-        }
-
-        if "class" in mapping:
-            group["class"] = mapping["class"]
-
-        if "method" in mapping:
-            group["method"] = mapping["method"]
-
-        grouped_meaningful_changes[group_key] = group
-            
-    grouped_meaningful_changes[group_key]["lines"].append(mapping["line"])
+        grouped_meaningful_changes[group_key] = []
+    grouped_meaningful_changes[group_key].append(mapping["line"])
 log_levels("10 - GROUPED MEANINGFUL CHANGES", grouped_meaningful_changes)
