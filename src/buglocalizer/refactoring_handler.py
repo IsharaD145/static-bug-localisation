@@ -11,6 +11,7 @@ def get_refactorings(java_path, repo_path, bic):
 
     # extracting the refactorings added by java
     refactors = []
+    print(miner_results)
     for line in miner_results.stdout.splitlines():
         if line.startswith("REFACTORING_JSON"):
             json_text = line.removeprefix("REFACTORING_JSON:")

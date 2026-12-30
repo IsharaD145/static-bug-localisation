@@ -36,16 +36,36 @@ public class RefactoringAnalyzer {
                         mapping.put("description", ref.toString());
 
                         List<String> paths = new ArrayList<>();
+                        List<Map<String, Object>> before = new ArrayList<>();
+                        List<Map<String, Object>> after = new ArrayList<>();
 
                         for(CodeRange range : ref.leftSide()){
                             paths.add(range.getFilePath());
+                            Map<String, Object> location = new LinkedHashMap<>();
+
+                            location.put("file", range.getFilePath());
+                            location.put("element", range.getCodeElement());
+                            location.put("start_line", range.getStartLine());
+                            location.put("end_line", range.getEndLine());
+
+                            before.add(location);
                         }
                         for(CodeRange range: ref.rightSide()){
                             if(!paths.contains(range.getFilePath())){
                                 paths.add(range.getFilePath());
                             }
+                            Map<String, Object> location = new LinkedHashMap<>();
+
+                            location.put("file", range.getFilePath());
+                            location.put("element", range.getCodeElement());
+                            location.put("start_line", range.getStartLine());
+                            location.put("end_line", range.getEndLine());
+
+                            after.add(location);
                         }
                         mapping.put("files",paths);
+                        mapping.put("before", before);
+                        mapping.put("after", after);
                         results.add(mapping);
                     }
                 }

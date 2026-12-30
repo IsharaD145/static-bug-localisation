@@ -3,6 +3,7 @@ from diff_parser import parse_diff
 from pprint import pformat
 from datetime import datetime
 from constants import ChangeType,SourceVersion,FileStatus
+from refactoring_handler import get_refactorings
 import json 
 import logging
 import os
@@ -40,7 +41,6 @@ input_file.close()
 
 url = data["repo_url"]
 bic = data["bic"]
-bfc = data["bfc"]
 logging.info("Input data loaded successfully")
 
 #cloning the repo
@@ -50,9 +50,6 @@ repo_path = clone_repo(url) #repo/java-testing-project
 diff = get_git_diff(repo_path,bic)
 logging.info("extracted git diff")
 log_levels("01 - ORIGINAL EXTRACTED GIT DIFF", diff) #logging
-
-#save the diff
-save_git_diff(diff,bic)
 
 #Structuring the diff using unidiff
 unidiff_parse_changes = parse_diff(diff)
@@ -121,11 +118,13 @@ result = subprocess.run(["java", "-cp", java_path, "org.buglocalizer.Main"],
 java_results = json.loads(result.stdout) 
 mappings = java_results["mappings"]
 cleaned_files = java_results["cleaned_files"] #cleaned files without comments as an array
+all_declarations = java_results["all_declarations"]
 
 log_levels("05 - JAVAPARSER METHOD MAPPINGS", mappings) #logging
+log_levels("5.1 - ALL METHOD AND CONSTRUCTOR DECLARATIONS", all_declarations)
 log_levels("06 - COMMENT-MASKED SOURCE FILES", cleaned_files)  #logging
 
-# Getting the parent and bic versions of each file 
+# Grouping the parent and bic versions of each file under a same record
 file_versions = {}
 for item in cleaned_files:
     file_path = item["file"]
@@ -170,25 +169,68 @@ for record in parse_diff(clean_diff):
 log_levels("09 - MEANINGFUL CODE CHANGES", meaningful_changes)
 log_levels("09.1 - FILTERED DATA : MEANINGFUL CODE LOCATIONS", meaningful_locations)
 
-
-#finding meaningful change locations
-grouped_meaningful_changes = {}
+# finding the methods related to the meaningful mappings identified by the java parser before
+meaningful_mappings = []
 for mapping in mappings:
-    key = (mapping["file"], mapping["version"], mapping["line"])
+    location = (mapping["file"], mapping["version"], mapping["line"])
+    if location in meaningful_locations:
+        meaningful_mappings.append(mapping)
+log_levels("10 - MEANINGFUL JAVAPARSER MAPPINGS", meaningful_mappings)
 
-    #since we removed the comments, now checking only what is changed betweent the comment removed
-    if key not in meaningful_locations:
-        continue
 
-    group_key = (
-        mapping["file"],
-        mapping["version"],
-        mapping.get("class"),
-        mapping.get("method"),
-        mapping.get("constructor")
-    )
+# grouping the changes identified to the file level
+meaningful_mappings_grouped = {}
+for mapping in meaningful_mappings:
+    key = (mapping["file"],
+           mapping["version"],
+           mapping.get("class"),
+           mapping.get("method"),
+           mapping.get("constructor"))
 
-    if group_key not in grouped_meaningful_changes:
-        grouped_meaningful_changes[group_key] = []
-    grouped_meaningful_changes[group_key].append(mapping["line"])
-log_levels("10 - GROUPED MEANINGFUL CHANGES", grouped_meaningful_changes)
+    if key not in meaningful_mappings_grouped:
+        meaningful_mappings_grouped[key] = []
+
+    meaningful_mappings_grouped[key].append(mapping["line"])
+log_levels("11 - GROUPED MEANINGFUL CHANGES", meaningful_mappings_grouped)
+
+# classifying declarations independently on parent and bic version
+parent_declarations = set()
+bic_declarations = set()
+for declaration in all_declarations:
+    key = (declaration["file"],
+           declaration["class"],
+           declaration.get("method"),
+           declaration.get("constructor"))
+
+    if declaration["version"] == SourceVersion.PARENT:
+        parent_declarations.add(key)
+
+    elif declaration["version"] == SourceVersion.BIC:
+        bic_declarations.add(key)
+
+log_levels("12 - PARENT DECLARATIONS", parent_declarations)
+log_levels("13 - BIC DECLARATIONS", bic_declarations)
+
+# compare parent and bic declarations
+matched_declarations = parent_declarations.intersection(bic_declarations)
+parent_only = parent_declarations - bic_declarations
+bic_only = bic_declarations - parent_declarations
+
+log_levels("14 - MATCHED DECLARATIONS", matched_declarations)
+log_levels("15 - PARENT ONLY DECLARATIONS", parent_only)
+log_levels("16 - BIC ONLY DECLARATIONS", bic_only)
+
+#Detect Refactorings
+refactorings = get_refactorings(java_path, repo_path, bic)
+log_levels("17 - DETECTED REFACTORINGS", refactorings)
+
+# Identify method rename and move refactorings
+method_capture_refactorings = []
+for refactoring in refactorings:
+    if refactoring["type"] in (
+        "RENAME_METHOD",
+        "MOVE_OPERATION",
+        "MOVE_AND_RENAME_OPERATION"
+    ):
+        method_capture_refactorings.append(refactoring)
+log_levels("18 - METHOD RENAME AND MOVE REFACTORINGS", method_capture_refactorings)

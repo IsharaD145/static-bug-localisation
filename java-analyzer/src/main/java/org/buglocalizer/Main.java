@@ -23,6 +23,7 @@ public class Main {
 
         List<Map<String,Object>> result = new ArrayList<>();
         List<Map<String, String>> cleanedFiles = new ArrayList<>();
+        List<Map<String, Object>> allDeclarations = new ArrayList<>();
 
         for (JsonNode file : files){
             String sorceCode = file.get("source").asText();
@@ -32,7 +33,35 @@ public class Main {
             List<ClassOrInterfaceDeclaration> classes = ast.findAll(ClassOrInterfaceDeclaration.class);
             List<ConstructorDeclaration> constructors = ast.findAll(ConstructorDeclaration.class);
 
-//            Get all the lines of the file, then check the range of the comment and replace the comment with blank spaces
+            //return the details of a file immediately
+            for (MethodDeclaration method : methods) {
+                Map<String, Object> declaration = new LinkedHashMap<>();
+
+                declaration.put("file", file.get("file").asText());
+                declaration.put("version", file.get("version").asText());
+                declaration.put("class", method.findAncestor(ClassOrInterfaceDeclaration.class)
+                        .map(c -> c.getNameAsString()).orElse(null));
+                declaration.put("method", method.getSignature().asString());
+                declaration.put("start_line", method.getBegin().get().line);
+                declaration.put("end_line", method.getEnd().get().line);
+
+                allDeclarations.add(declaration);
+            }
+
+            for (ConstructorDeclaration constructor : constructors) {
+                Map<String, Object> declaration = new LinkedHashMap<>();
+
+                declaration.put("file", file.get("file").asText());
+                declaration.put("version", file.get("version").asText());
+                declaration.put("class", constructor.getNameAsString());
+                declaration.put("constructor", constructor.getSignature().asString());
+                declaration.put("start_line", constructor.getBegin().get().line);
+                declaration.put("end_line", constructor.getEnd().get().line);
+
+                allDeclarations.add(declaration);
+            }
+
+//          Get all the lines of the file, then check the range of the comment and replace the comment with blank spaces
             String[] cleanLines = sorceCode.split("\\R",-1);
             for(Comment comment: ast.getAllComments()){
                 var range = comment.getRange().get();
@@ -51,6 +80,7 @@ public class Main {
 
             cleanedFiles.add(cleanedFile);
 
+            //going line by line
             for(JsonNode line: file.get("lines")){
                int changedLine = line.intValue();
                if(cleanLines[changedLine-1].isBlank()){
@@ -103,6 +133,7 @@ public class Main {
 
         output.put("mappings", result);
         output.put("cleaned_files", cleanedFiles);
+        output.put("all_declarations", allDeclarations);
         System.out.println(mapper.writeValueAsString(output));
     }
 }
